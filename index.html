@@ -105,6 +105,15 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-o
 .cert dl{display:grid;grid-template-columns:auto auto;justify-content:center;gap:2px 14px;margin:14px 0;font-size:15px}
 .cert dt{color:#6a5a4a}.cert dd{margin:0}
 .cert ul{text-align:left;margin:12px 0 0;padding-left:20px;font-size:15px}
+.rankbox{margin:12px 0 0;padding:10px;border:3px solid var(--ink);background:#2b3a67;color:var(--paper);font-size:15px}
+.rankbox b{color:var(--gold);font-weight:400;font-size:22px}
+.lb{width:100%;border-collapse:collapse;font-size:15px;background:#fff}
+.lb th,.lb td{border:2px solid var(--ink);padding:5px 6px;text-align:center;font-weight:400}
+.lb th{background:#e9dcc0}
+.lb td.nm{text-align:left;overflow-wrap:anywhere}
+.lb tr.me td{background:#fff1b8}
+.lb tr.gap td{border:0;background:transparent;padding:2px;color:#6a5a4a}
+.note{margin:8px 0 0;font-size:13px;color:#6a5a4a}
 .shake{animation:sh .35s}
 @keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 @media (prefers-reduced-motion:reduce){.shake{animation:none}}
@@ -311,7 +320,7 @@ const OX=[
 
 /* ---------- 공통 ---------- */
 const $=s=>document.querySelector(s);
-const S={name:'',grade:1,stage:0,miss:0,score:0};
+const S={name:'',grade:1,stage:0,miss:0,score:0,startedAt:0,elapsedMs:0};
 const NAMES=['시작','등교 복장','급식실','금속탐지기','준비 종','시험 중','시험 종료','최종 퀴즈','인증서'];
 let timer=null;
 function esc(t){return String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
@@ -352,7 +361,7 @@ function s0(){
   const mark=()=>document.querySelectorAll('.gr').forEach(b=>{const on=+b.dataset.g===S.grade;b.classList.toggle('sel',on);b.setAttribute('aria-pressed',on);b.textContent=(on?'✓ ':'')+b.dataset.g+'학년';});
   mark();
   document.querySelectorAll('.gr').forEach(b=>b.onclick=()=>{S.grade=+b.dataset.g;mark();});
-  $('#go').onclick=()=>{const v=$('#nm').value.trim();if(!v){toast('이름을 먼저 입력해 주세요!');shake($('#nm'));$('#nm').focus();return;}S.name=v;S.miss=0;s1();};
+  $('#go').onclick=()=>{const v=$('#nm').value.trim();if(!v){toast('이름을 먼저 입력해 주세요!');shake($('#nm'));$('#nm').focus();return;}S.name=v;S.miss=0;S.startedAt=performance.now();s1();};
 }
 
 /* ---------- 1. 등교 복장 ---------- */
@@ -545,8 +554,67 @@ function s8(){
   <dl><dt>최종 퀴즈</dt><dd>${S.score} / 10</dd><dt>실수</dt><dd>${S.miss}회</dd><dt>날짜</dt><dd>${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}.</dd></dl>
   <ul><li>급식실 등교 · 간편 복장 · 장신구 금지</li><li>모든 전자기기는 소지만 해도 부정행위</li><li>적발되면 0점 처리와 징계</li></ul></div>
   ${talk('이 화면을 <b>캡처</b>해서 선생님께 제출해요. 시험 잘 봐요!')}
+  <div class="panel" id="board"><p class="lbl"><span>순위표 · 실수가 적은 순</span></p><p class="note">불러오는 중…</p></div>
   <button class="btn orange big" id="re">처음부터 다시 하기</button>`);
+  $('.cert dl').insertAdjacentHTML('afterend','<div class="rankbox" id="rank">순위를 불러오는 중…</div>');
   $('#re').onclick=s0;
+  S.elapsedMs=Math.max(1,Math.round(performance.now()-S.startedAt));
+  showRank();
+}
+
+/* ---------- Google Sheets 순위표 ---------- */
+const RANKING_URL = 'https://script.google.com/macros/s/AKfycbzzQeXUD7yD4hoNvQYHPVk2Cn4VlUKTZ_T4sn_Ceo6PV8TKhrjFDZgmeVf_rVIFVPM/exec'; // 배포된 Apps Script 웹 앱의 /exec URL
+
+function playerKey(grade,name){
+  const storageKey='exam-morning-ranking:'+grade+':'+name;
+  const key=crypto.randomUUID();
+  try{
+    const previous=localStorage.getItem(storageKey);
+    if(previous)return previous;
+    localStorage.setItem(storageKey,key);
+  }catch(_){}
+  return key;
+}
+
+async function showRank(){
+  const rk=$('#rank'),bd=$('#board');
+  const me={name:S.name.normalize('NFC'),grade:S.grade,miss:S.miss,score:S.score,elapsedMs:S.elapsedMs};
+  me.key=playerKey(me.grade,me.name);
+  const note=bd.querySelector('.note');
+  const save=async()=>{
+    try{
+      rk.textContent='순위를 불러오는 중…';
+      note.textContent='기록을 저장하는 중…';
+      if(!RANKING_URL)throw new Error('Missing web app URL');
+      const response=await fetch(RANKING_URL,{
+        method:'POST',
+        credentials:'omit',
+        headers:{'Content-Type':'text/plain;charset=UTF-8'},
+        body:JSON.stringify(me),
+        signal:AbortSignal.timeout(20000)
+      });
+      const data=await response.json();
+      if(!response.ok||!data.ok)throw new Error('Ranking request failed');
+      rk.textContent='전체 '+data.total+'명 중 '+data.rank+'등';
+      const body=data.rows.map(row=>{
+        const values=[row.rank,row.grade,row.name,row.miss,row.score,Number(row.seconds).toFixed(3)];
+        const cells=values.map(value=>'<td>'+esc(String(value))+'</td>').join('');
+        return '<tr'+(row.personal?' class="me"':'')+'>'+cells+'</tr>';
+      }).join('');
+      bd.innerHTML='<p class="lbl"><span>순위표</span><span>'+data.total+'명</span></p>'+
+        '<table class="lb"><tr><th>순위</th><th>학년</th><th>이름</th><th>실수</th><th>퀴즈</th><th>시간(초)</th></tr>'+
+        body+'</table><p class="note">실수가 적은 순, 퀴즈 점수가 높은 순, 플레이 시간이 짧은 순이에요.</p>';
+    }catch(_){
+      rk.textContent='기록 저장 여부를 확인하지 못했어요.';
+      note.textContent='';
+      const retry=document.createElement('button');
+      retry.className='btn blue';
+      retry.textContent='다시 시도';
+      retry.onclick=save;
+      note.appendChild(retry);
+    }
+  };
+  await save();
 }
 
 s0();
