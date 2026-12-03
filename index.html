@@ -58,7 +58,13 @@ input:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-o
 .item .iname{margin:6px 0 0;font-size:20px}
 .count{font-size:13px;color:#6a5a4a}
 .item .count{position:absolute;top:8px;right:10px}
-.bins{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bins{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bin{min-height:96px;font-size:14px!important;word-break:keep-all}
+.drag img{pointer-events:none;-webkit-user-drag:none}
+.bin.over{--c1:var(--gold);--c2:#d4a93a;--c3:var(--ink);transform:translateY(2px)}
+.drag{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.drag.lift{position:relative;z-index:15;cursor:grabbing;box-shadow:0 10px 0 var(--ink);transition:none}
+.hint{margin:6px 0 0;font-size:13px;color:#6a5a4a}
 .bin{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:15px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px 3px 4px;background:#fffdf6;border:2px solid var(--ink);font-size:14px}
@@ -157,8 +163,10 @@ wired:['','.kwk....kwk.','.kwk....kwk.','..X......X..','..X......X..','...X....X
 calc:['..kkkkkkkk..','..kXXXXXXk..','..kGGGGGGk..','..kXXXXXXk..','..kcXcXcXk..','..kXXXXXXk..','..kcXcXcXk..','..kXXXXXXk..','..kcXcXoXk..','..kXXXXXXk..','..kkkkkkkk..'],
 dict:['','.kkkkkkkkkk.','.kXXXXXXXXk.','.kXBBBBBBXk.','.kXBwBBBBXk.','.kXXXXXXXXk.','.kkkkkkkkkk.','.kcXcXcXcXk.','.kXcXcXcXck.','.kkkkkkkkkk.'],
 book:['','..kkkkkkkk..','..kLBBBBBk..','..kLBwwwBk..','..kLBBBBBk..','..kLBBBBBk..','..kLBBBBBk..','..kLBBBBBk..','..kLwwwwwk..','..kkkkkkkk..'],
-pencil:['.....kk.....','....kppk....','....kcck....','....kyyk....','....kyyk....','....kyyk....','....kyyk....','....kyyk....','....kYYk....','....kttk....','.....kk.....'],
-eraser:['','','','..kkkkkkkk..','..kBBBBwwk..','..kBwBBwwk..','..kBBBBwwk..','..kkkkkkkk..'],
+pencilE:['.....kk.....','....kppk....','....kcck....','....kyyk....','....kyyk....','....kyyk....','....kyyk....','....kyyk....','....kYYk....','....kttk....','.....kk.....'],
+pencil:['','....kkkk....','....kyyk....','....kyyk....','....kyyk....','....kyyk....','....kyyk....','....kyyk....','....kYYk....','....kttk....','.....kk.....'],
+eraser:['','','','..kkkkkkkk..','..kwwwwwwk..','..kwwwwwck..','..kccccccck.','..kkkkkkkk..'],
+eraserS:['','','','..kkkkkkkk..','..kBBBBwwk..','..kBwBBwwk..','..kBBBBwwk..','..kkkkkkkk..'],
 pen:['.....kk.....','....kLLk....','....kwwk....','....kwwk....','....kwLk....','....kwwk....','....kwwk....','....kwwk....','....kcck....','.....kk.....','.....k......'],
 mpencil:['.....kk.....','....kXXk....','....kPPk....','....kPwk....','....kPPk....','....kPPk....','....kPPk....','....kXXk....','....kcck....','.....kk.....','.....k......'],
 leadcase:['','...kkkkkk...','...kXXXXk...','...kqqqqk...','...kqXqqk...','...kqXqXk...','...kqXqXk...','...kqqqXk...','...kqqqqk...','...kkkkkk...'],
@@ -228,7 +236,7 @@ function sceneClass(desks){
     if(d==='notes'){box(g,x+3,y-4,14,4,'#fbf7ef');R(g,x+10,y-4,1,4,'#c2c2c2');R(g,x+4,y-3,5,1,'#5aa9e6');R(g,x+11,y-2,5,1,'#5aa9e6');box(g,x+19,y-3,6,3,'#e0524f');}
     if(d==='phone'){R(g,x+8,y+5,12,4,PAL.k);box(g,x+10,y+5,6,3,'#5aa9e6');R(g,x+11,y+6,1,1,'#fbf7ef');}
     if(d==='tape'){box(g,x+15,y-3,8,3,'#5aa9e6');R(g,x+17,y-3,3,3,'#fbf7ef');box(g,x+4,y-1,9,1,'#f4d35e');}
-    if(d==='ok'){box(g,x+4,y-1,10,1,'#f4d35e');R(g,x+4,y-1,2,1,'#f29bb8');box(g,x+18,y-3,5,3,'#fbf7ef');R(g,x+18,y-3,2,3,'#5aa9e6');}
+    if(d==='ok'){box(g,x+4,y-1,10,1,'#f4d35e');box(g,x+18,y-3,5,3,'#fbf7ef');}
     if(d==='pen'){box(g,x+4,y-2,12,2,PAL.k);R(g,x+8,y-2,3,2,'#fbf7ef');box(g,x+19,y-1,6,1,'#3a68a5');}
   });
   return c;
@@ -241,25 +249,29 @@ const ITEMS={
   phone:{n:'휴대폰',bin:'submit',why:'휴대폰은 반별로 담임·부담임 선생님께 제출해요.'},
   watch:{n:'스마트워치',bin:'submit',why:'스마트워치도 전자기기예요. 제출해야 해요.'},
   buds:{n:'무선 이어폰',bin:'submit',why:'이어폰은 종류와 상관없이 전자기기예요. 제출!'},
-  wired:{n:'유선 이어폰',bin:'submit',why:'유선 이어폰도 전자기기예요. 스마트기기가 아니어도 소지만 하면 부정행위예요.'},
-  calc:{n:'계산기',bin:'submit',why:'계산기도 전자기기예요. 스마트기기가 아니어도 소지만 하면 부정행위예요.'},
+  wired:{n:'유선 이어폰',bin:'submit',why:'스마트기기가 아니어도 전자기기라서 제출해야 해요.'},
+  calc:{n:'계산기',bin:'submit',why:'스마트기기가 아니어도 전자기기라서 제출해야 해요.'},
   dict:{n:'전자사전',bin:'submit',why:'전자사전도 전자기기라서 제출해요.'},
   book:{n:'과목 책',bin:'take',why:'시험 전에 볼 과목 책(1교시, 2교시, 선택과목 등)은 가져가요.'},
-  pencil:{n:'연필',bin:'take',why:'연필은 가져가요. 감독 선생님 확인을 받은 뒤 사용해요.'},
-  eraser:{n:'지우개',bin:'take',why:'지우개는 가져가요. 감독 선생님 확인을 받은 뒤 사용해요.'},
-  pen:{n:'개인 볼펜',bin:'no',why:'개인 볼펜은 가져갈 수 없어요. 볼펜은 학교에서 나눠줘요.'},
-  mpencil:{n:'개인 샤프',bin:'no',why:'개인 샤프는 가져갈 수 없어요. 연필을 챙겨요.'},
-  leadcase:{n:'개인 샤프통',bin:'no',why:'개인 샤프통은 가져갈 수 없어요.'},
-  tape:{n:'개인 수정테이프',bin:'no',why:'개인 수정테이프는 가져갈 수 없어요. 학교에서 나눠줘요.'},
-  signpen:{n:'개인 컴퓨터용 사인펜',bin:'no',why:'개인 컴퓨터용 사인펜은 가져갈 수 없어요. 학교에서 나눠주는 것만 써요.'},
+  pencil:{n:'연필 (지우개 없는 것)',bin:'take',why:'지우개가 달리지 않은 연필은 가져가요. 감독 선생님 확인을 받은 뒤 사용해요.'},
+  pencilE:{n:'지우개 달린 연필',bin:'keep',why:'지우개 달린 연필은 금지예요. 교실에 가져갈 수 없으니 급식실에 두고 가요.'},
+  eraser:{n:'껍질 없는 지우개',bin:'take',why:'지우개는 껍질 없는 지우개만 가져갈 수 있어요. 감독 선생님 확인을 받은 뒤 사용해요.'},
+  eraserS:{n:'껍질 있는 지우개',bin:'keep',why:'껍질(종이 케이스)이 있는 지우개는 교실에 가져갈 수 없어요. 껍질 없는 지우개만 허용돼요.'},
+  pen:{n:'개인 볼펜',bin:'keep',why:'개인 볼펜은 교실에 가져갈 수 없어요. 급식실에 두고 가요. 볼펜은 학교에서 나눠줘요.'},
+  mpencil:{n:'개인 샤프',bin:'keep',why:'개인 샤프는 교실에 가져갈 수 없어요. 급식실에 두고 연필을 챙겨요.'},
+  leadcase:{n:'개인 샤프통',bin:'keep',why:'개인 샤프통은 교실에 가져갈 수 없어요. 급식실에 두고 가요.'},
+  tape:{n:'개인 수정테이프',bin:'keep',why:'개인 수정테이프는 교실에 가져갈 수 없어요. 급식실에 두고 가요. 수정테이프는 학교에서 나눠줘요.'},
+  signpen:{n:'개인 컴퓨터용 사인펜',bin:'keep',why:'개인 컴퓨터용 사인펜은 교실에 가져갈 수 없어요. 급식실에 두고 가요. 학교에서 나눠주는 것만 써요.'},
 };
-const BINS={keep:{n:'급식실에 보관',ic:'bag',cl:'orange'},submit:{n:'전자기기 제출',ic:'phone',cl:'blue'},take:{n:'교실에 가져가기',ic:'book',cl:'green'},no:{n:'가져갈 수 없어요',ic:'no',cl:'red'}};
+const BINS={keep:{n:'급식실에 보관',ic:'bag',cl:'orange'},submit:{n:'전자기기 제출',ic:'phone',cl:'blue'},take:{n:'교실에 가져가기',ic:'book',cl:'green'}};
 const LBL={cap:'모자',ring:'반지',hood:'후드티'};
 const STU=[
-  {name:'하늘',o:{outfit:'gym',hair:'#3b2a24'},items:['book','pencil','eraser'],ok:true,why:'체육복 차림에 책·연필·지우개만 있어요. 통과!'},
+  {name:'하늘',o:{outfit:'gym',hair:'#3b2a24'},items:['book','pencil','eraser'],ok:true,why:'체육복 차림에 책·연필·껍질 없는 지우개만 있어요. 통과!'},
   {name:'도윤',o:{outfit:'gym',ring:1,hair:'#8a5a3a',hairHi:'#a8744c'},items:['ring','pencil'],ok:false,why:'반지 같은 장신구는 착용·소지 일체 금지예요.'},
   {name:'서연',o:{outfit:'gym',hair:'#5a3a2a'},items:['pencil','eraser','leadcase'],ok:false,why:'개인 샤프통은 가져갈 수 없어요.'},
-  {name:'지호',o:{outfit:'gym',hair:'#2a2a3a'},items:['book','eraser'],ok:true,why:'간편 복장에 책과 지우개만 있어요. 통과!'},
+  {name:'지호',o:{outfit:'gym',hair:'#2a2a3a'},items:['book','eraser'],ok:true,why:'간편 복장에 책과 껍질 없는 지우개만 있어요. 통과!'},
+  {name:'하준',o:{outfit:'gym',hair:'#3b2a24'},items:['book','pencilE'],ok:false,why:'지우개 달린 연필은 금지예요. 지우개가 없는 연필만 돼요.'},
+  {name:'시우',o:{outfit:'gym',hair:'#5a3a2a'},items:['pencil','eraserS'],ok:false,why:'껍질 있는 지우개는 안 돼요. 껍질 없는 지우개만 허용돼요.'},
   {name:'민서',o:{outfit:'gym',hair:'#6b4a2e'},items:['pencil','buds'],ok:false,why:'무선 이어폰은 전자기기! 급식실에서 제출했어야 해요.'},
   {name:'준우',o:{outfit:'gym',cap:1},items:['cap','book'],ok:false,why:'모자는 착용 금지예요.'},
   {name:'예린',o:{outfit:'gym',hair:'#8a5a3a',hairHi:'#a8744c'},items:['pencil','eraser','calc'],ok:false,why:'계산기도 전자기기예요. 소지만 해도 부정행위!'},
@@ -269,7 +281,7 @@ const CHECK=[
   ['가져온 개인 자료를 모두 복도에 놓아요',1],
   ['스마트기기를 갖고 있는지 확인받아요 (매 교시)',1],
   ['컴퓨터용 사인펜·볼펜·수정테이프를 받아요',1],
-  ['개인 연필·지우개는 감독 선생님 확인 후 사용해요',1],
+  ['개인 연필(지우개 없는 것)·지우개(껍질 없는 것)는 감독 선생님 확인 후 사용해요',1],
   ['개인 볼펜을 꺼내 책상 위에 둬요',0],
   ['휴대폰은 전원만 끄고 서랍에 넣어 둬요',0],
 ];
@@ -288,10 +300,12 @@ const OX=[
   ['1학년과 2학년은 서로의 교실에서 시험을 본다.',1,'맞아요. 1학년은 2학년 교실, 2학년은 1학년 교실에서 봐요.'],
   ['전자기기를 쓰지 않고 가지고만 있어도 당일 시험이 모두 0점이다.',1,'맞아요. 전자기기는 소지만 해도 부정행위예요.'],
   ['반지는 작으니까 끼고 와도 된다.',0,'반지, 피어싱, 네일아트 등 장신구는 일체 금지예요.'],
-  ['개인 연필과 지우개는 감독 선생님 확인 후 사용할 수 있다.',1,'맞아요. 확인을 받은 뒤 사용해요.'],
+  ['개인 연필과 지우개는 감독 선생님 확인 후 사용할 수 있다.',1,'맞아요. 확인을 받은 뒤 사용해요. 지우개는 껍질 없는 것만 돼요.'],
+  ['껍질이 있는 지우개도 가져갈 수 있다.',0,'지우개는 껍질 없는 지우개만 허용돼요.'],
+  ['지우개 달린 연필도 가져갈 수 있다.',0,'지우개 달린 연필은 금지예요. 지우개가 없는 연필만 돼요.'],
   ['시험이 끝나면 받은 사인펜·볼펜·수정테이프는 가져가도 된다.',0,'시험이 끝나면 받은 필기구는 반납해요.'],
   ['선택과목 시험이 남았으면 자습실로 이동해 공부한다.',1,'맞아요. 남은 시험이 없으면 간편식을 챙겨 하교해요.'],
-  ['가방과 외투는 급식실에 보관한다.',1,'맞아요. 교실에는 과목 책, 연필, 지우개만 가져가요.'],
+  ['가방과 외투는 급식실에 보관한다.',1,'맞아요. 교실에는 과목 책, 연필, 껍질 없는 지우개만 가져가요.'],
   ['스마트기기로 부정행위를 하면 최대 퇴학까지 될 수 있다.',1,'맞아요. 최소 출석정지부터 최대 퇴학까지 가능해요.'],
 ];
 
@@ -367,18 +381,26 @@ function r1(){
 let Q2,i2;
 function s2(){setStage(2);Q2=shuffle(Object.keys(ITEMS));i2=0;r2();}
 function r2(){
-  if(i2>=Q2.length){modal({title:'가방 정리 끝!',body:`<p>${icon('phone',40)}</p><p><b>TIP</b> 가장 안전한 방법은 전자기기를 <b>아예 학교에 가져오지 않는 것</b>이에요.</p>`,btn:'금속탐지기로 ▶'}).then(s3);return;}
+  if(i2>=Q2.length){modal({title:'가방 정리 끝!',body:`<p>${icon('phone',40)}</p><p><b>TIP</b> 전자기기는 <b>아예 안 가져오는 게 가장 안전해요.</b></p>`,btn:'금속탐지기로 ▶'}).then(s3);return;}
   const k=Q2[i2],it=ITEMS[k];
   view(`<div class="frame" id="sc"></div>
-  ${talk(i2===0?'급식실에 도착했어요! 가방 속 물건을 하나씩 <b>알맞은 곳</b>으로 보내요.':'이건 어디로 보낼까요?')}
-  <div class="panel item" id="card"><span class="count">${i2+1} / ${Q2.length}</span>${icon(k,84,it.n)}<p class="iname">${it.n}</p></div>
+  ${talk(i2===0?'급식실에 도착했어요! 가방에서 쏟아진 물건을 <b>세 바구니</b> 중 알맞은 곳으로 끌어다 놓아요.':'이건 어느 바구니로 갈까요?')}
+  <div class="panel item drag" id="card"><span class="count">${i2+1} / ${Q2.length}</span>${icon(k,84,it.n)}<p class="iname">${it.n}</p><p class="hint">끌어서 바구니에 놓거나, 바구니를 눌러요</p></div>
   <div class="bins">${Object.entries(BINS).map(([b,v])=>`<button class="btn ${v.cl} bin" data-b="${b}">${icon(v.ic,26)}<span>${v.n}</span></button>`).join('')}</div>`);
   scene(sceneCafe());
-  document.querySelectorAll('.bin').forEach(b=>b.onclick=()=>{
-    if(b.dataset.b===it.bin){toast('✓ 정답! '+it.why,true);i2++;r2();return;}
+  const answer=bk=>{
+    if(bk===it.bin){toast('✓ 정답! '+it.why,true);i2++;r2();return;}
     miss();shake($('#card'));
     modal({kind:'bad',title:'✗ 아쉬워요',body:`<p>${icon(k,44)} <b>${it.n}</b> → <b>${BINS[it.bin].n}</b></p><p>${it.why}</p>`,btn:'다음 물건 ▶'}).then(()=>{i2++;r2();});
-  });
+  };
+  document.querySelectorAll('.bin').forEach(b=>b.onclick=()=>answer(b.dataset.b));
+  const card=$('#card');let st=null;
+  const binAt=(x,y)=>{card.style.visibility='hidden';const el=document.elementFromPoint(x,y);card.style.visibility='';return el&&el.closest('.bin');};
+  card.addEventListener('dragstart',e=>e.preventDefault());
+  card.addEventListener('pointerdown',e=>{e.preventDefault();st={x:e.clientX,y:e.clientY,id:e.pointerId};card.setPointerCapture(e.pointerId);card.classList.add('lift');});
+  card.addEventListener('pointermove',e=>{if(!st||e.pointerId!==st.id)return;card.style.transform=`translate(${e.clientX-st.x}px,${e.clientY-st.y}px) scale(.5)`;const b=binAt(e.clientX,e.clientY);document.querySelectorAll('.bin').forEach(x=>x.classList.toggle('over',x===b));});
+  const drop=e=>{if(!st)return;const b=binAt(e.clientX,e.clientY);st=null;card.classList.remove('lift');card.style.transform='';document.querySelectorAll('.bin').forEach(x=>x.classList.remove('over'));if(b)answer(b.dataset.b);};
+  card.addEventListener('pointerup',drop);card.addEventListener('pointercancel',()=>{st=null;card.classList.remove('lift');card.style.transform='';});
 }
 
 /* ---------- 3. 금속탐지기 ---------- */
@@ -418,25 +440,12 @@ function room3(){
 /* ---------- 4. 준비 종 ---------- */
 let D4,F4;
 const BAD4={notes:'책상 위 개인 자료! 준비 종이 울리면 개인 자료는 모두 복도에 놓아요.',phone:'서랍 속 휴대폰! 전자기기는 소지만 해도 부정행위예요.',tape:'개인 수정테이프! 수정테이프는 학교에서 나눠주는 것만 써요.'};
-const OK4={ok:'이 책상은 괜찮아요. 연필·지우개는 감독 선생님 확인 후 사용해요.',pen:'학교에서 받은 컴퓨터용 사인펜과 볼펜이에요. 괜찮아요!'};
-function s4(){setStage(4);D4=shuffle(['notes','phone','tape','ok','pen','ok']);F4=new Set();r4();}
-function r4(){
-  view(`<div class="frame" id="sc"><div class="hot" id="hot"></div></div>
-  ${talk('딩동~ <b>시험 준비 종</b>이 울렸어요! 규칙에 어긋난 <b>책상 3곳</b>을 찾아 눌러요.')}
-  <div class="panel"><p class="lbl"><span>찾은 책상</span><span>${F4.size} / 3</span></p><p class="q" style="font-size:15px">책상 위와 서랍 속을 잘 살펴봐요.</p></div>`);
-  scene(sceneClass(D4));
-  $('#hot').innerHTML=D4.map((d,i)=>{const x=DESKX[i%3]-4,y=DESKY[i>2?1:0]-12;return `<button class="hs ${F4.has(i)?'found':''}" data-i="${i}" style="left:${x/160*100}%;top:${y/104*100}%;width:${36/160*100}%;height:${34/104*100}%" aria-label="책상 ${i+1}">${F4.has(i)?'✗':''}</button>`;}).join('');
-  document.querySelectorAll('.hs').forEach(b=>b.onclick=()=>{
-    const i=+b.dataset.i,d=D4[i];
-    if(BAD4[d]){if(F4.has(i))return;F4.add(i);toast('✓ 찾았다! '+BAD4[d],true);
-      if(F4.size===3){r4();setTimeout(()=>modal({title:'3곳 모두 찾았어요!',body:'<p>이제 준비 종이 울리면 <b>해야 할 일</b>을 골라 봐요.</p>',btn:'다음 ▶'}).then(r4b),500);}else r4();}
-    else{miss();toast('✗ '+OK4[d]);}
-  });
-}
+const OK4={ok:'이 책상은 괜찮아요.',pen:'학교에서 받은 컴퓨터용 사인펜과 볼펜이에요. 괜찮아요!'};
+function s4(){setStage(4);r4b();}
 function r4b(){
   const opts=shuffle(CHECK.map((c,i)=>[...c,i]));const on=new Set();
   view(`<div class="frame" id="sc"></div>
-  ${talk('준비 종이 울렸을 때 <b>해야 하는 일 4가지</b>를 모두 골라요.')}
+  ${talk('딩동~ <b>시험 준비 종</b>이 울렸어요! 이때 <b>해야 하는 일 4가지</b>를 모두 골라요.')}
   <div class="col">${opts.map(([t,,i])=>`<button class="btn blue pick" data-i="${i}" aria-pressed="false"><span class="box"></span><span>${t}</span></button>`).join('')}</div>
   <button class="btn green big" id="go">확인 ✓</button>`);
   scene(sceneClass(['ok','pen','ok','pen','ok','ok']));
